@@ -625,6 +625,13 @@
 - 空态：还没有孩子账号 → “先添加一个孩子”；有账号但无数据 → “孩子还没开始练习”。
 - 403：显示无权限页（理论上孩子进不来）。
 
+### 9.1b 家庭成长周报（PDF，仅 parent）
+
+- 入口：家长面板底部「📄 家庭成长周报」卡 →「生成本周周报」→ 选项 sheet（是否包含薄弱音/高频词）→「🖨️ 打印周报」或「导出 PDF」。
+- 内容（A4，内容多时自动续页）：标题 + 家庭名 + 近 7 天 + 生成日期；家庭概览（本周/今日分钟、成员数、语料与场景数）；逐成员块（角色/等级/剩余时长、本周与今日统计、累计、近期曲线、最需要练的音、高频词、盲测分数与环比）；结尾隐私说明（不含录音内容）。
+- 数据：全部来自已加载的 `GET /parent/summary`（不新增接口）；纯客户端 `UIGraphicsPDFRenderer` 绘制。
+- 打印/分享复用 `StoryPrintService.presentPrintPanel` / `sharePDF`（sheet 关闭后再弹系统面板，失败退回分享面板）。
+
 ### 9.1a 家庭邀请码（仅 parent）
 
 - `GET /family/invite`：`family_name` / `invite_code` / `invite_used` / `parents_count` / `parents_limit`（上限 3）；`POST /family/invite/rotate` 重置（旧码立即失效）。

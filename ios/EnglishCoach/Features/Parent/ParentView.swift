@@ -16,6 +16,13 @@ struct ParentView: View {
     @State private var viewModel: ParentViewModel?
     @State private var copiedInvite = false
     @State private var showRotateInviteConfirm = false
+    // 家庭成长周报 PDF
+    @State private var showReport = false
+    @State private var reportMentionPhonemes = true
+    @State private var pendingReportPrint = false
+    @State private var pendingReportShare = false
+    @State private var reportFailureMessage = ""
+    @State private var showReportFailure = false
 
     init(services: AppServices, audio: AudioCoordinator) {
         self.services = services
@@ -112,6 +119,8 @@ struct ParentView: View {
                         }
                     }
 
+                    weeklyReportCard(model)
+
                     Text("家长只能看汇总与诊断，不能浏览孩子的录音列表；这是隐私边界（screens.md §9.4）。")
                         .font(AppFont.micro(caps))
                         .foregroundStyle(Tokens.Colors.textTertiary)
@@ -122,7 +131,114 @@ struct ParentView: View {
             }
             .background(Tokens.Colors.canvas.ignoresSafeArea())
             .refreshable { await model.load(force: true) }
+            .sheet(isPresented: $showReport, onDismiss: handleReportDismiss) {
+                reportSheet(model)
+            }
+            .alert("周报导出失败", isPresented: $showReportFailure) {
+                Button("好", role: .cancel) {}
+            } message: {
+                Text(reportFailureMessage)
+            }
         }
+    }
+
+    // MARK: - 家庭成长周报
+
+    private func weeklyReportCard(_ model: ParentViewModel) -> some View {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.s8) {
+            Text("📄 家庭成长周报")
+                .font(AppFont.heading(caps))
+                .foregroundStyle(Tokens.Colors.textPrimary)
+            Text("把本周的家庭练习数据排成一页 A4 周报（时长、朗读次数、平均发音、趋势、薄弱音、盲测），可打印或导出 PDF 发给家人。不含录音内容。")
+                .font(AppFont.caption(caps))
+                .foregroundStyle(Tokens.Colors.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            AppButton(title: "生成本周周报", icon: "doc.richtext", kind: .tonal) {
+                reportMentionPhonemes = true
+                showReport = true
+            }
+            .disabled(model.family == nil || model.members.isEmpty)
+        }
+        .padding(Tokens.Spacing.s16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardStyle()
+    }
+
+    private func reportSheet(_ model: ParentViewModel) -> some View {
+        BottomSheetContainer(
+            title: "家庭成长周报",
+            subtitle: "近 7 天 · A4 一页（内容多时自动续页）",
+            isScrollable: false
+        ) {
+            VStack(alignment: .leading, spacing: Tokens.Spacing.s16) {
+                Toggle(isOn: $reportMentionPhonemes) {
+                    VStack(alignment: .leading, spacing: Tokens.Spacing.s2) {
+                        Text("包含薄弱音与高频词")
+                            .font(AppFont.body(caps))
+                            .foregroundStyle(Tokens.Colors.textPrimary)
+                        Text("给家长自己看时打开；分享给孩子可关掉减少压力")
+                            .font(AppFont.micro(caps))
+                            .foregroundStyle(Tokens.Colors.textTertiary)
+                    }
+                }
+                .tint(Tokens.Colors.primary)
+                .frame(minHeight: caps.minTapTarget)
+
+                AppButton(title: "🖨️ 打印周报", kind: .primary) {
+                    pendingReportPrint = true
+                    showReport = false
+                }
+                AppButton(title: "导出 PDF", icon: "square.and.arrow.up", kind: .ghost) {
+                    pendingReportShare = true
+                    showReport = false
+                }
+                AppButton(title: "取消", kind: .text) {
+                    showReport = false
+                }
+            }
+            .padding(.horizontal, Tokens.Spacing.s16)
+            .padding(.vertical, Tokens.Spacing.s12)
+        }
+    }
+
+    private func handleReportDismiss() {
+        let wantPrint = pendingReportPrint
+        let wantShare = pendingReportShare
+        pendingReportPrint = false
+        pendingReportShare = false
+        guard wantPrint || wantShare else { return }
+        guard let viewModel,
+              let input = viewModel.weeklyReportInput(mentionPhonemes: reportMentionPhonemes),
+              let data = ParentWeeklyReportService.makePDF(input) else {
+            reportFailureMessage = "暂时没有可导出的周报数据（本周还没有练习记录）。"
+            showReportFailure = true
+            return
+        }
+        Task { @MainActor in
+            if wantPrint {
+                let ok = await StoryPrintService.presentPrintPanel(data: data, jobName: "家庭成长周报")
+                if !ok {
+                    let shared = await StoryPrintService.sharePDF(data: data, fileName: reportFileName())
+                    if !shared {
+                        reportFailureMessage = "系统打印面板没有打开。请改用「导出 PDF」。"
+                        showReportFailure = true
+                    }
+                }
+            } else {
+                let ok = await StoryPrintService.sharePDF(data: data, fileName: reportFileName())
+                if !ok {
+                    reportFailureMessage = "分享面板没有打开，请稍后重试。"
+                    showReportFailure = true
+                }
+            }
+        }
+    }
+
+    private func reportFileName() -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyyMMdd"
+        return "family-weekly-\(formatter.string(from: Date())).pdf"
     }
 
     // MARK: - 汇总卡

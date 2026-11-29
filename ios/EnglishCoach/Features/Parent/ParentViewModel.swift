@@ -37,6 +37,8 @@ final class ParentViewModel {
     private(set) var scenarioCount = 0
     private(set) var children: [ParentSummaryDTO.ParentChildDTO] = []
     private(set) var members: [ParentMemberDTO] = []
+    /// 原始家庭聚合块（周报 PDF 需要）。
+    private(set) var family: ParentFamilyDTO?
 
     // 家庭邀请码（仅家长；`GET family/invite`）
     private(set) var invite: FamilyInviteDTO?
@@ -65,6 +67,7 @@ final class ParentViewModel {
             sentenceCount = dto.family?.sentenceCount ?? 0
             scenarioCount = dto.family?.scenarioCount ?? 0
             children = dto.family?.children ?? []
+            family = dto.family
             members = dto.members ?? []
             didLoad = true
             loadState = .loaded
@@ -91,6 +94,19 @@ final class ParentViewModel {
     }
 
     // MARK: - 汇总文案
+
+    // MARK: - 周报
+
+    /// 家庭成长周报的输入（无数据时返回 nil）。
+    func weeklyReportInput(mentionPhonemes: Bool) -> ParentWeeklyReportService.Input? {
+        guard let family, !members.isEmpty else { return nil }
+        return ParentWeeklyReportService.Input(
+            familyName: inviteFamilyName,
+            family: family,
+            members: members,
+            mentionPhonemes: mentionPhonemes
+        )
+    }
 
     // MARK: - 家庭邀请码
 
