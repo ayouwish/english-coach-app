@@ -87,7 +87,7 @@ struct SettingsView: View {
                     onConfirm: { Task { await viewModel?.signOut() } }
                 )
             case .password:
-                ChangePasswordSheet()
+                ChangePasswordSheet(services: services)
             case .server:
                 if let viewModel {
                     ServerAddressSheet(currentAddress: viewModel.currentServerAddress) { text in
@@ -450,32 +450,119 @@ struct SettingsView: View {
     }
 }
 
-// MARK: - 修改密码（后端未上线：降级说明）
+// MARK: - 修改密码（自助改密）
 
 private struct ChangePasswordSheet: View {
+    let services: AppServices
+
     @Environment(\.dismiss) private var dismiss
     @Environment(\.roleCapabilities) private var caps
-    @State private var copied = false
 
-    private let explanation = "暂不支持在 App 内修改家长密码：后端 /auth/password 尚未上线。请在 NAS 上由管理员修改密码；孩子的密码可以在「家长面板 → 家庭成员 → 重置密码」里由家长重置。"
+    @State private var current = ""
+    @State private var newPassword = ""
+    @State private var confirm = ""
+    @State private var busy = false
+    @State private var errorText = ""
+    @State private var notice = ""
 
     var body: some View {
-        BottomSheetContainer(title: "修改密码", subtitle: "家长本人密码") {
-            VStack(alignment: .leading, spacing: Tokens.Spacing.s16) {
-                Banner(message: explanation, kind: .info)
-                Text("修改成功后请用新密码重新登录；本机会清掉旧 token。")
+        BottomSheetContainer(
+            title: "修改密码",
+            subtitle: caps.isChild ? "改成新的秘密口令" : "家长本人密码"
+        ) {
+            VStack(alignment: .leading, spacing: Tokens.Spacing.s12) {
+                Text(caps.isChild
+                     ? "先输入现在的秘密口令，再想一个新的（至少 8 位）。改好后其他设备要重新登录。"
+                     : "需要先输入当前密码；改好后当前设备保持登录，其他设备的登录会失效。")
                     .font(AppFont.caption(caps))
                     .foregroundStyle(Tokens.Colors.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
 
-                AppButton(title: copied ? "已复制" : "复制说明", icon: "doc.on.doc") {
-                    UIPasteboard.general.string = explanation
-                    copied = true
+                secureField("当前密码", text: $current, contentType: .password)
+                secureField("新密码（至少 8 位）", text: $newPassword, contentType: .newPassword)
+                secureField("再输一次新密码", text: $confirm, contentType: .newPassword)
+
+                if !errorText.isEmpty {
+                    Banner(message: errorText, kind: .warning)
+                }
+                if !notice.isEmpty {
+                    Banner(message: notice, kind: .info)
                 }
 
-                AppButton(title: "知道了", kind: .text) {
+                AppButton(title: "保存新密码", kind: .primary, isLoading: busy) {
+                    submit()
+                }
+                AppButton(title: "取消", kind: .text) {
                     dismiss()
                 }
+            }
+        }
+    }
+
+    private func secureField(
+        _ title: String,
+        text: Binding<String>,
+        contentType: UITextContentType
+    ) -> some View {
+        SecureField(title, text: text)
+            .textContentType(contentType)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .font(AppFont.body(caps))
+            .padding(.horizontal, Tokens.Spacing.s12)
+            .frame(minHeight: 52)
+            .background(
+                RoundedRectangle(cornerRadius: Tokens.Radius.button, style: .continuous)
+                    .fill(Tokens.Colors.surfaceSunken)
+            )
+            .accessibilityLabel(Text(title))
+    }
+
+    private func submit() {
+        errorText = ""
+        notice = ""
+        guard !current.isEmpty else {
+            errorText = "请输入当前密码"
+            return
+        }
+        guard newPassword.count >= 8 else {
+            errorText = "新密码至少 8 位"
+            return
+        }
+        guard newPassword.count <= 128 else {
+            errorText = "新密码太长了"
+            return
+        }
+        guard newPassword != current else {
+            errorText = "新密码不能和当前密码相同"
+            return
+        }
+        guard newPassword == confirm else {
+            errorText = "两次输入的新密码不一致"
+            return
+        }
+
+        busy = true
+        let old = current
+        let updated = newPassword
+        Task { @MainActor in
+            defer { busy = false }
+            do {
+                try await services.auth.changePassword(currentPassword: old, newPassword: updated)
+                current = ""
+                newPassword = ""
+                confirm = ""
+                notice = "密码已更新 ✅（当前设备保持登录，其他设备需要重新登录）"
+            } catch let apiError as APIError {
+                if case .server(_, let message, _) = apiError, let message, !message.isEmpty {
+                    errorText = message
+                } else {
+                    let mapped = ErrorMapper.message(for: apiError, isChild: caps.isChild)
+                    errorText = [mapped.title, mapped.body].compactMap { $0 }.joined(separator: "：")
+                }
+            } catch {
+                let mapped = ErrorMapper.message(for: error, isChild: caps.isChild)
+                errorText = [mapped.title, mapped.body].compactMap { $0 }.joined(separator: "：")
             }
         }
     }

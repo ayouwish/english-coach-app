@@ -100,6 +100,7 @@ final class AppEnvironment {
         }
         let transport = makeAPITransport(baseURL: baseURL, client: httpClient, tokens: tokens)
         let built = AppServices(
+            auth: AuthService(transport: transport),
             practice: PracticeService(transport: transport),
             flow: FlowService(transport: transport),
             chat: ChatService(transport: transport),

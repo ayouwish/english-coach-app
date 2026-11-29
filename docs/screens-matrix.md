@@ -9,7 +9,7 @@
 | 登录 | `POST /api/auth/token`（Bearer）、`GET /api/auth/me` | 邮箱+密码 → access(1h)+refresh(30d)；网络层单飞刷新；退出调 `/api/auth/revoke` | 用**演示账号快捷按钮**（只填邮箱，不猜密码）|
 | 退出 | `POST /api/auth/revoke`（+ 清本地 token） | 吊销 refresh；清 Keychain/Asset Store 与缓存 | — |
 | 改密码：家长重置 | `POST /api/family/members/:id/password`（**含自己**）| **已可用**：`/parent` → 家庭成员 → 「重置密码」，不需要旧密码 | 儿童页面无此入口（家长代改）|
-| 改密码：自助修改（可选增强）| `POST /api/auth/password`（**待实现**）| 需当前密码；改后当前会话保持、其他会话失效；不阻塞其他功能 | 文案口语化 |
+| 改密码：自助修改 | `POST /api/auth/password` | **已可用**：设置 → 修改密码（当前密码 + 新密码 + 确认）；需当前密码（错 → `401 bad_credentials`），改后当前会话保持、其他设备失效；前端也校验 ≥8 位/两次一致/不与旧密码相同 | 文案口语化（「秘密口令」）|
 | 我的偏好 | `GET/PATCH /api/settings` | `auto_illustrate`（默认关）/`gender`/`tts_voice`/`story_sentences`/每日时长/自由聊 | 同左（儿童页口语化）|
 | 家庭成员 🔒 | `GET/POST /api/family/members`、`PATCH`、`POST .../password` | 建账号/改水平（A1–C1）/重置密码 | 儿童不可见 |
 | **家庭邀请码** 🔒 | `GET /api/family/invite`、`POST /api/family/invite/rotate` | 家长面板卡片：家庭名/邀请码/家长人数（上限 3）；复制、重置（旧码立即失效）；一次性；已用/已满状态提示 | 儿童不可见 |

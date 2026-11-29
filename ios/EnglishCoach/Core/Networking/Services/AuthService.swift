@@ -75,12 +75,10 @@ struct AuthService: Sendable {
         _ = try await transport.sendData(endpoint)
     }
 
-    /// `POST auth/password`（Bearer）。
-    ///
-    /// 后端尚未上线该端点：失败由 UI 走降级分支（不在这里吞错，也不伪造成功）。
-    func changePassword(oldPassword: String, newPassword: String) async throws {
+    /// `POST auth/password`（Bearer）：当前密码 + 新密码；成功后当前会话保留、其他会话失效。
+    func changePassword(currentPassword: String, newPassword: String) async throws {
         let body = try ECJSON.encode(
-            ChangePasswordBodyDTO(oldPassword: oldPassword, newPassword: newPassword),
+            ChangePasswordBodyDTO(currentPassword: currentPassword, newPassword: newPassword),
             path: "auth/password"
         )
         let endpoint = Endpoint(

@@ -35,7 +35,7 @@ final class HTTPClient: Sendable {
                 "\(endpoint.method.rawValue, privacy: .public) \(endpoint.path, privacy: .public) -> \(http.statusCode) \(elapsedMs)ms"
             )
             guard (200..<300).contains(http.statusCode) else {
-                throw Self.error(status: http.statusCode, data: data)
+                throw Self.error(status: http.statusCode, data: data, path: endpoint.path)
             }
             return data
         } catch let error as APIError {
@@ -111,8 +111,19 @@ final class HTTPClient: Sendable {
         return request
     }
 
-    private static func error(status: Int, data: Data) -> APIError {
+    private static func error(status: Int, data: Data, path: String) -> APIError {
         if status == 401 {
+            // `/auth/password` 的「当前密码不对」也是 401，但绝不能触发单飞刷新/登出：
+            // 服务端用 bad_credentials 区分，客户端按普通业务错误展示。
+            if path == "auth/password",
+               let envelope = try? JSONDecoder().decode(ErrorEnvelope.self, from: data),
+               envelope.error.code == "bad_credentials" {
+                return .server(
+                    code: .unknown,
+                    message: envelope.error.message ?? "当前密码不对",
+                    status: 401
+                )
+            }
             return .unauthorized
         }
         if status == 403 {

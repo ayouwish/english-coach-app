@@ -200,7 +200,7 @@ SYSTEM_SYMBOLS = {
     "UIPrintInfo", "NSMutableParagraphStyle",
     "UIInterfaceOrientation",
     "UIInterfaceOrientationMask", "UIImagePickerControllerCameraDevice",
-    "UIKeyboardType", "UIStatusBarStyle",
+    "UIKeyboardType", "UIStatusBarStyle", "UITextContentType",
     # Combine
     "AnyPublisher", "AnyCancellable", "CurrentValueSubject", "PassthroughSubject",
     "Published", "Publishers", "Subjects", "Cancellable", "ObservableObject",

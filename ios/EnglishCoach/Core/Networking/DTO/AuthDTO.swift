@@ -27,6 +27,6 @@ struct RevokeBodyDTO: Encodable, Sendable {
 /// 后端尚未上线该端点（见 port-contract §3.1），字段名按后端既有命名惯例推断为
 /// `old_password` / `new_password`；上线后若不同，只需改这里。
 struct ChangePasswordBodyDTO: Encodable, Sendable {
-    let oldPassword: String
+    let currentPassword: String
     let newPassword: String
 }
