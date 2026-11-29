@@ -84,6 +84,20 @@
 | `POST /auth/token` | 邮箱+密码换 token | **【待后端新增·P0】** 请求体 `{email,password}`；响应 `{access_token, refresh_token, token_type:"Bearer", expires_in, user}`；写 Keychain |
 | `GET /auth/me` | 冷启动校验 token / 拉最新 profile | 带 `Authorization: Bearer`；401 先走单飞刷新 |
 | `GET /health` | “测试连接”按钮 | 显示 `db` / `voice.reachable` 勾叉，不需要鉴权 |
+| `POST /auth/register` | 注册（F-2026-11-01） | 不需要 Bearer；请求 `{display_name,email,password,family_name?,invite_code?,new_family_code?}` → 201 `{ok,user,token}`；注册返回的 token 是 web 会话令牌，原生端注册后再走 `/auth/token` 换 Bearer |
+
+### 1.4a 注册（多家庭账号）
+
+登录页「🆕 创建家庭 / 🔑 用邀请码加入」打开注册 sheet（`RegisterSheet`），两种方式：
+
+| 方式 | 必填 | 服务端行为 |
+| --- | --- | --- |
+| 🔑 用邀请码加入 | 名字/邮箱/密码(≥8，两次一致)/家庭邀请码 | 加入邀请码所属家庭，成为**共同家长**；邀请码一次性、每家庭家长上限 3；已用 → “邀请码已被使用，请让家长重置”，已满 → `409 parent_limit_reached` |
+| 🆕 创建新家庭 | 名字/邮箱/密码(≥8，两次一致)/家庭名称；可选「新家庭邀请码」 | 无新家庭邀请码且 `ALLOW_SELF_SIGNUP=0` → `403 signup_disabled`；带新家庭邀请码则创建家庭并占用该码 |
+
+- 校验：名字非空、邮箱含 `@`、密码 ≥8、两次一致、加入方式必须填邀请码；错误优先展示服务端本地化 message。
+- 成功后自动 `signIn`（同一服务器/邮箱/密码）→ 由 `AppRoot` 切主界面；取消不影响登录页。
+- 孩子账号不在这里创建（家长面板 → 家庭成员）。
 
 ### 1.5 状态
 

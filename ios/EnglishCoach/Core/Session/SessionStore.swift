@@ -314,6 +314,18 @@ final class SessionStore {
         return await deps.credentials.load()
     }
 
+    /// 公开注册（`POST /auth/register`）：只创建账号，不落 token。
+    ///
+    /// 注册成功后由调用方再走 `signIn(baseURLText:email:password:remember:)` 换取 Bearer
+    /// （服务端注册返回的 `token` 是 web 会话令牌，原生端不用）。
+    func register(baseURLText: String, body: RegisterBodyDTO) async throws {
+        guard let baseURL = AppConfig.normalize(baseURLText) else {
+            throw APIError.invalidBaseURL
+        }
+        let resolved = services(for: baseURL)
+        _ = try await resolved.auth.register(body)
+    }
+
     /// 用户手动关闭“记住登录”。
     func clearRememberedLogin() async {
         await deps.credentials.clear()

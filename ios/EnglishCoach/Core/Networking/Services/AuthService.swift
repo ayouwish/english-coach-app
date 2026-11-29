@@ -75,6 +75,21 @@ struct AuthService: Sendable {
         _ = try await transport.sendData(endpoint)
     }
 
+    /// `POST auth/register`（不需要 Bearer）：公开注册。
+    ///
+    /// 成功后原生端还要再走 `auth/token` 兑换 Bearer（注册返回的 `token` 是 web 会话令牌）。
+    func register(_ body: RegisterBodyDTO) async throws -> RegisterResponseDTO {
+        let data = try ECJSON.encode(body, path: "auth/register")
+        let endpoint = Endpoint(
+            method: .post,
+            path: "auth/register",
+            body: .json(data),
+            timeout: AuthTimeout.write,
+            authPolicy: .none
+        )
+        return try await transport.send(endpoint, as: RegisterResponseDTO.self)
+    }
+
     /// `POST auth/password`（Bearer）：当前密码 + 新密码；成功后当前会话保留、其他会话失效。
     func changePassword(currentPassword: String, newPassword: String) async throws {
         let body = try ECJSON.encode(

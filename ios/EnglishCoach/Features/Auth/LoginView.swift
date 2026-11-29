@@ -51,6 +51,7 @@ private struct LoginContent: View {
 
     @FocusState private var focused: Field?
     @State private var showsPassword = false
+    @State private var showRegister = false
 
     private enum Field: Hashable {
         case email
@@ -77,6 +78,7 @@ private struct LoginContent: View {
                 }
 
                 credentialsCard
+                registerEntry
                 serverCard
                 demoSection
                 privacyFooter
@@ -88,6 +90,9 @@ private struct LoginContent: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Tokens.Colors.canvas.ignoresSafeArea())
+        .sheet(isPresented: $showRegister) {
+            RegisterSheet(session: viewModel.session, config: viewModel.config)
+        }
         .onChange(of: viewModel.error) { _, newValue in
             if newValue != nil {
                 focused = .password
@@ -231,7 +236,24 @@ private struct LoginContent: View {
         .accessibilityLabel(Text("记住登录"))
     }
 
-    // MARK: 服务器地址
+    // MARK: 注册入口
+
+    private var registerEntry: some View {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.s8) {
+            Text("第一次来？")
+                .font(AppFont.caption(caps).weight(.semibold))
+                .foregroundStyle(Tokens.Colors.textSecondary)
+            AppButton(title: "🆕 创建家庭 / 🔑 用邀请码加入", kind: .tonal) {
+                showRegister = true
+            }
+            .accessibilityHint(Text("打开注册页：用家长分享的邀请码加入家庭，或创建一个新家庭"))
+            Text("孩子账号由家长创建，不用注册。")
+                .font(AppFont.micro(caps))
+                .foregroundStyle(Tokens.Colors.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
 
     private var serverCard: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.s8) {
