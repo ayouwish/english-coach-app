@@ -12,6 +12,7 @@
 | 改密码：自助修改（可选增强）| `POST /api/auth/password`（**待实现**）| 需当前密码；改后当前会话保持、其他会话失效；不阻塞其他功能 | 文案口语化 |
 | 我的偏好 | `GET/PATCH /api/settings` | `auto_illustrate`（默认关）/`gender`/`tts_voice`/`story_sentences`/每日时长/自由聊 | 同左（儿童页口语化）|
 | 家庭成员 🔒 | `GET/POST /api/family/members`、`PATCH`、`POST .../password` | 建账号/改水平（A1–C1）/重置密码 | 儿童不可见 |
+| **家庭邀请码** 🔒 | `GET /api/family/invite`、`POST /api/family/invite/rotate` | 家长面板卡片：家庭名/邀请码/家长人数（上限 3）；复制、重置（旧码立即失效）；一次性；已用/已满状态提示 | 儿童不可见 |
 
 ## 2. 跟读练习
 

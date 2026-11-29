@@ -93,6 +93,31 @@ struct AccountService: Sendable {
         _ = try await transport.sendData(endpoint)
     }
 
+    // MARK: - 家庭邀请码
+
+    /// `GET family/invite`（仅家长）：家庭名 + 邀请码 + 家长人数/上限。
+    func familyInvite() async throws -> FamilyInviteDTO {
+        let endpoint = Endpoint(
+            method: .get,
+            path: "family/invite",
+            timeout: AccountTimeout.read,
+            authPolicy: .bearer
+        )
+        return try await transport.send(endpoint, as: FamilyInviteDTO.self)
+    }
+
+    /// `POST family/invite/rotate`（仅家长）：旧码立即失效，返回新码。
+    func rotateFamilyInvite() async throws {
+        let endpoint = Endpoint(
+            method: .post,
+            path: "family/invite/rotate",
+            body: .json(Data("{}".utf8)),
+            timeout: AccountTimeout.write,
+            authPolicy: .bearer
+        )
+        _ = try await transport.sendData(endpoint)
+    }
+
     // MARK: - 家长面板
 
     /// `GET parent/summary`（仅家长；儿童 403，由 `ErrorMapper` 提示「家长专用」）。

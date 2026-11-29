@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// 家长面板（契约 §3.15.1：`ParentView(services:audio:)`）。
 ///
@@ -13,6 +14,8 @@ struct ParentView: View {
     @Environment(\.roleCapabilities) private var caps
 
     @State private var viewModel: ParentViewModel?
+    @State private var copiedInvite = false
+    @State private var showRotateInviteConfirm = false
 
     init(services: AppServices, audio: AudioCoordinator) {
         self.services = services
@@ -81,6 +84,7 @@ struct ParentView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Tokens.Spacing.s16) {
                     summaryCard(model)
+                    familyInviteSection(model)
 
                     if !model.children.isEmpty {
                         childrenSection(model)
@@ -148,6 +152,91 @@ struct ParentView: View {
             RoundedRectangle(cornerRadius: Tokens.Radius.large, style: .continuous)
                 .fill(Tokens.Colors.surfaceCard)
         )
+    }
+
+    // MARK: - 家庭邀请码
+
+    private func familyInviteSection(_ model: ParentViewModel) -> some View {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.s8) {
+            Text("🏠 家庭邀请码")
+                .font(AppFont.heading(caps))
+                .foregroundStyle(Tokens.Colors.textPrimary)
+            Text("把邀请码发给另一位家长，让对方在登录页点「🔑 用邀请码加入」；家庭之间互相看不到数据。孩子账号仍在「家庭成员」里创建。")
+                .font(AppFont.caption(caps))
+                .foregroundStyle(Tokens.Colors.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if let error = model.inviteError {
+                VStack(alignment: .leading, spacing: Tokens.Spacing.s4) {
+                    Text([error.title, error.body].compactMap { $0 }.joined(separator: " "))
+                        .font(AppFont.caption(caps))
+                        .foregroundStyle(Tokens.Colors.warningText)
+                        .fixedSize(horizontal: false, vertical: true)
+                    AppButton(title: "重试", kind: .text) {
+                        Task { await model.loadInvite(force: true) }
+                    }
+                }
+            } else if model.invite == nil, model.inviteLoading {
+                LoadingBlock(text: "正在读取邀请码…")
+            } else if model.invite != nil {
+                Text("\(model.inviteFamilyName) · \(model.inviteParentsText) · \(model.inviteStatusText)")
+                    .font(AppFont.micro(caps))
+                    .foregroundStyle(Tokens.Colors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+
+                HStack(spacing: Tokens.Spacing.s8) {
+                    Text(model.inviteCode.isEmpty ? "—" : model.inviteCode)
+                        .font(.system(size: 20, weight: .heavy, design: .monospaced))
+                        .tracking(2)
+                        .foregroundStyle(Tokens.Colors.primary)
+                        .padding(.horizontal, Tokens.Spacing.s12)
+                        .frame(minHeight: caps.minTapTarget)
+                        .background(
+                            RoundedRectangle(cornerRadius: Tokens.Radius.medium, style: .continuous)
+                                .fill(Tokens.Colors.surfaceMuted)
+                        )
+                        .textSelection(.enabled)
+                    Spacer(minLength: 0)
+                    AppButton(title: copiedInvite ? "已复制 ✓" : "📋 复制", kind: .tonal) {
+                        copyInvite(model)
+                    }
+                    AppButton(
+                        title: model.atParentLimit ? "家长已满" : "♻️ 重置",
+                        kind: .ghost,
+                        isLoading: model.inviteRotating
+                    ) {
+                        showRotateInviteConfirm = true
+                    }
+                    .disabled(model.inviteRotating || model.atParentLimit)
+                }
+            } else if !model.inviteLoading {
+                AppButton(title: "读取邀请码", kind: .ghost) {
+                    Task { await model.loadInvite(force: true) }
+                }
+            }
+        }
+        .padding(Tokens.Spacing.s16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardStyle()
+        .alert("重置邀请码？", isPresented: $showRotateInviteConfirm) {
+            Button("取消", role: .cancel) {}
+            Button("重置", role: .destructive) {
+                Task { await model.rotateInvite() }
+            }
+        } message: {
+            Text("重置后旧邀请码立即失效；已经加入的家长不受影响。")
+        }
+    }
+
+    private func copyInvite(_ model: ParentViewModel) {
+        guard !model.inviteCode.isEmpty else { return }
+        UIPasteboard.general.string = model.inviteCode
+        copiedInvite = true
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(1.5))
+            copiedInvite = false
+        }
     }
 
     private func childrenSection(_ model: ParentViewModel) -> some View {

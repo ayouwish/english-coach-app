@@ -38,6 +38,12 @@ final class ParentViewModel {
     private(set) var children: [ParentSummaryDTO.ParentChildDTO] = []
     private(set) var members: [ParentMemberDTO] = []
 
+    // 家庭邀请码（仅家长；`GET family/invite`）
+    private(set) var invite: FamilyInviteDTO?
+    private(set) var inviteLoading = false
+    private(set) var inviteError: UIMessage?
+    private(set) var inviteRotating = false
+
     init(services: AppServices, audio: AudioCoordinator, session: SessionStore) {
         self.services = services
         self.audio = audio
@@ -62,6 +68,7 @@ final class ParentViewModel {
             members = dto.members ?? []
             didLoad = true
             loadState = .loaded
+            await loadInvite(force: force)
         } catch let error as APIError {
             if case .forbidden = error {
                 forbidden = true
@@ -84,6 +91,62 @@ final class ParentViewModel {
     }
 
     // MARK: - 汇总文案
+
+    // MARK: - 家庭邀请码
+
+    func loadInvite(force: Bool = false) async {
+        if inviteLoading { return }
+        if !force, invite != nil { return }
+        inviteLoading = true
+        inviteError = nil
+        defer { inviteLoading = false }
+        do {
+            invite = try await services.account.familyInvite()
+        } catch {
+            inviteError = ErrorMapper.message(for: error, isChild: session.isChild)
+        }
+    }
+
+    func rotateInvite() async {
+        guard !inviteRotating else { return }
+        inviteRotating = true
+        inviteError = nil
+        defer { inviteRotating = false }
+        do {
+            try await services.account.rotateFamilyInvite()
+            invite = try await services.account.familyInvite()
+        } catch {
+            inviteError = ErrorMapper.message(for: error, isChild: session.isChild)
+        }
+    }
+
+    var inviteCode: String {
+        (invite?.inviteCode ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    var inviteFamilyName: String {
+        let name = (invite?.familyName ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty ? "我的家庭" : name
+    }
+
+    var inviteParentsText: String {
+        "家长账号 \(invite?.parentsCount ?? 0)/\(invite?.parentsLimit ?? 3)"
+    }
+
+    var atParentLimit: Bool {
+        (invite?.parentsCount ?? 0) >= (invite?.parentsLimit ?? 3)
+    }
+
+    var inviteStatusText: String {
+        guard invite != nil else { return "" }
+        if atParentLimit {
+            return "家长账号已满，不能再邀请新家长"
+        }
+        if invite?.inviteUsed == true {
+            return "邀请码已被使用（一次性），点「重置」生成新码"
+        }
+        return "邀请码可用（一次性，用后失效）"
+    }
 
     var familyText: String {
         let today = Self.minutesText(minutesToday)

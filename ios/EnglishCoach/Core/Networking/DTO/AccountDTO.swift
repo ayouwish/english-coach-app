@@ -123,6 +123,15 @@ struct FamilyMemberStatsDTO: Decodable, Sendable, Equatable {
 }
 
 /// 家庭成员列表是 **snake_case**，与 `/auth/me` 的 camelCase user 是两套 DTO。
+/// 家庭邀请码（`GET family/invite`，仅家长）。
+struct FamilyInviteDTO: Decodable, Sendable, Equatable {
+    let familyName: String?
+    let inviteCode: String?
+    let inviteUsed: Bool?
+    let parentsCount: Int?
+    let parentsLimit: Int?
+}
+
 struct FamilyMemberDTO: Decodable, Sendable, Equatable, Identifiable {
     let id: String
     let email: String?

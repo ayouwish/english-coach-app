@@ -625,6 +625,13 @@
 - 空态：还没有孩子账号 → “先添加一个孩子”；有账号但无数据 → “孩子还没开始练习”。
 - 403：显示无权限页（理论上孩子进不来）。
 
+### 9.1a 家庭邀请码（仅 parent）
+
+- `GET /family/invite`：`family_name` / `invite_code` / `invite_used` / `parents_count` / `parents_limit`（上限 3）；`POST /family/invite/rotate` 重置（旧码立即失效）。
+- 家长面板汇总卡下方卡片：说明文案 + 家庭名/家长人数/状态（可用 / 已用 / 已满）+ 大号等宽邀请码 + 「📋 复制」+「♻️ 重置」（二次确认）。
+- 一次性邀请码；家长已满时禁用重置并提示；读取失败内联重试，不阻塞家长面板其他数据。
+- 孩子账号仍由家长在「家庭成员」里创建；家庭之间数据隔离。
+
 ### 9.2 家庭成员
 
 - `GET /family/members`：列表（displayName、email、role、cefr_level、ageBand）。
