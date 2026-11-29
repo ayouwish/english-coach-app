@@ -67,6 +67,7 @@
 | **打印（单篇·卡片）** | 页面 `/story/[id]/print?layout=card[&zh=1&lines=1]` | **A5 卡片**（148×210mm）居中 + 虚线裁切框 + 标题/级别/日期 + 编号句子 12pt + 姓名/日期栏；工具栏可切换整页/卡片 | 「🖨️ 打印卡片出来读」|
 | **打印（多选故事集）** | 页面 `/story/print?ids=a,b,c[&zh=1&lines=1]` | 列表「☑️ 选择」多选（≤30 篇）→ **封面独占第一页（`break-after: page`）**，之后**故事内容连续拼接**（可一页多篇、长故事自然跨页）；句子/书写线 `break-inside: avoid`；越权 id 忽略 | 大勾选框 |
 | 复述 | `POST /api/story/retell` | 覆盖度，不评发音分 | 只看鼓励 |
+| **单词复习计划（间隔重复）** | 词表来自 `GET /api/review`（`word_level_errors` + 卡片 `practice_words`）；排期只存本机 | 错音本 →「📅 单词复习计划」：一次一个词、🔊 听发音、三档自评（不认识 10 分钟后重来 / 有点难 / 认识）；完成页显示本次数量与下次到期；不新增接口 | 不显示 IPA 与分数，发音默认慢速 |
 | 插画 | `POST /api/story/:id/illustrate` | 每天一张；**自动带用户的 `character_desc` + `avatar_style`**；失败可见；插画下方显示 `prompt_used` + 「这个提示词有问题」反馈（预填提建议）| 「给我画一张画」|
 | 虚拟形象（M4+）| `GET/POST/PATCH/DELETE /api/avatar`、`GET /api/avatar/image` | 拍照/上传 + 5 风格（水彩/卡通/像素/剪纸/黏土）+ 角色卡可编辑 + 提示词可见；`capabilities.image_avatar=false` 时隐藏入口 | 「给我画一个我」|
 

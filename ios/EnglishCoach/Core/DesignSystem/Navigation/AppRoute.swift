@@ -49,6 +49,8 @@ enum AppRoute: Hashable {
     case diagnosis
     /// 错音本。
     case review
+    /// 单词复习计划（间隔重复，本地排期）。
+    case wordReview
 
     /// 家长面板。
     case parent

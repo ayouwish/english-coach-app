@@ -81,6 +81,10 @@ private struct ReviewScreen: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
+            AppButton(title: "📅 单词复习计划", icon: "calendar", kind: .tonal) {
+                router.push(.wordReview)
+            }
+
             if let notice = store.gradeNotice {
                 Banner(message: notice, kind: .success)
             }

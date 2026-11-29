@@ -528,6 +528,7 @@ enum AppRoute: Hashable {
     case storyDetail(materialId: String)
     case storyReview(materialId: String, sentences: [String])
     case flowStory(materialId: String) // 连读一篇故事（复用连读运行态，读完进汇总）
+    case wordReview // 单词复习计划（错音本高频错词 + 本地 SM-2 排期）
     case blindTest
     case diagnosis
     case review

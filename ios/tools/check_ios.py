@@ -344,6 +344,7 @@ EXPECTED_ROUTES = {
     "blindTest": 0,
     "diagnosis": 0,
     "review": 0,
+    "wordReview": 0,
     "parent": 0,
     "family": 0,
     "suggestions": 0,

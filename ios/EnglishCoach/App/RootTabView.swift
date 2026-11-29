@@ -144,6 +144,9 @@ struct RootTabView: View {
         case .review:
             ReviewView(services: services, audio: audio)
 
+        case .wordReview:
+            WordReviewView(services: services, audio: audio)
+
         case .parent:
             ParentView(services: services, audio: audio)
 
