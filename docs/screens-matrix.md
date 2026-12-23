@@ -22,11 +22,14 @@
 |---|---|---|---|
 | 语料列表（Web 常驻 / 原生右滑抽屉） | `GET /api/sentences?level=` | 600 句，A1/A2/B1/B2；**原生端：跟读页左边缘右滑唤出句子列表抽屉**，点击任意句直达（当前句高亮、自动定位、可下滑/点遮罩关闭）；大屏/横屏可保持常驻侧栏；手势只在边缘阈值内触发、不与录音/系统返回冲突 | 默认自己账号的 level |
 | 练习详情 | `GET /api/sentences/:id` | 文本 + 翻译 + 焦点音素 | 不显示 IPA |
-| 录音评测 | `POST /api/attempts`（multipart）| 同步；返回音素/词/语调/反馈 | 不显示低分，改用鼓励 |
+| 录音评测（异步 · 新） | `POST /api/attempts/async`（带 `run_id`）→ 轮询 `GET /api/attempts/status?ids=` | **录完即提交不等待**；上滑直接读下一句；当前句进右侧「本次练习」列表（评分中→分数/失败可重试）；点条目看详情/回放 | 列表零分数/零 IPA，只显示状态与鼓励 |
+| 本次练习 run | `POST /api/practice/runs`（新建/恢复）、`GET /api/practice/runs/current`（列表+汇总）、`POST /api/practice/runs/:id/end` | 服务端记录本次 session；刷新/杀进程可恢复；结束给本次汇总（平均分/最差句/鼓励）| 同左（无数字分）|
+| 录音评测（同步·旧） | `POST /api/attempts`（multipart）| 兼容保留（旧客户端）；新端走异步 | 不显示低分，改用鼓励 |
 | 重试评测 | `POST /api/attempts/:id/retry` | 不重录 | — |
 | 示范音 | `POST /api/tts` | `rate=slow/normal`，`format=wav` | 默认 slow |
 | 录音回放 | `GET /api/audio/:id` | — | — |
 | **练习游标** | `GET/PUT /api/practice/cursor?scope=` | 按当前筛选（`level:A2` / `focus:th` / `all`）记录位置；进入时有记录 → 「上次练到第 N 句」+「▶ 继续上次 / 从头开始」；**每练完一句自动保存**（提交即存，不等评分）| 「接着上次的继续？」|
+| **本次练习列表（右侧）** | `GET /api/practice/runs/current`、`GET /api/attempts/status?ids=` | 右侧「本次练习」：待评分/评分中/分数/失败可重试；点条目看详情（音素/词/语调/回放）；宽屏常驻右栏、窄屏右边缘左滑抽屉或右上角徽标按钮；**左边缘右滑=句子列表**（F-2026-11-16），两者不冲突 | 只显示「读完了/评分中」与鼓励 |
 | **单句历史 + 曲线** | `GET /api/sentences/:id/attempts?limit=20` | 只看本人的 attempts；结果区「📈 这一句的历史（N 次）」：SVG 折线（≥2 次）+ 首末对比「41 → 78（+37）」+ 每次日期/分数/▶ 回放；列表卡片可点「📈 历史」| 不显示数字分，只显示鼓励；零 IPA |
 | **示范音音色** | `GET /api/tts/voices`、`POST /api/tts` | 9 种音色；不带 `voice` 时回落账号偏好；`rate=slow/normal` | 默认 slow |
 

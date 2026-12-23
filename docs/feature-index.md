@@ -34,6 +34,7 @@
 | 录音回放 | `GET /api/audio/:id` | ✅ | 同上 |
 | 示范音 | `POST /api/tts`、`GET /api/tts/voices` | ✅ | README §6.6 |
 | **练习游标（继续上次）** | `GET/PUT /api/practice/cursor`、页面 `/practice` | ✅ | `design-overview.md` §5.1 |
+| **跟读异步评分 + 本次练习回顾** | `/api/practice/runs*`、`/api/attempts/async`+`status`、右侧「本次练习」列表 | 📋 设计完成（F-2026-11-18）| `docs/design-practice-async.md` |
 | **单句历史 + 进步曲线** | `GET /api/sentences/:id/attempts`、页面 `/practice` 结果区 | ✅ | `design-overview.md` §5.1 |
 | **点单词看音标（全页面，仅音标无发音）** | `GET /api/words/:word`、`GET /api/words?words=`（web 代理 voice `/v1/words/ipa`）| ✅ | README §6.7、`design-overview.md` §5.8b、`screens-matrix.md` §9 |
 

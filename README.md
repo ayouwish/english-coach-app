@@ -43,6 +43,8 @@ iOS、Android 与 HarmonyOS（鸿蒙）客户端。**与后端仓库 [`english-c
 
 **新能力对齐清单（客户端逐项落地）** → [`docs/new-features-2026-11.md`](docs/new-features-2026-11.md)
 
+**跟读异步评分 + 本次练习回顾（设计）** → [`docs/design-practice-async.md`](docs/design-practice-async.md)
+
 ---
 
 ## 0. 怎么用这份 README
